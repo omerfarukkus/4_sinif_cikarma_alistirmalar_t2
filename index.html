@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4. Sınıf Çıkarma Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #60a5fa; /* Açık mavi */
+            background-image:
+                linear-gradient(rgba(255,255,255,0.15) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(255,255,255,0.15) 2px, transparent 2px);
+            background-size: 3rem 3rem;
+        }
+        .game-area {
+            width: 90%;
+            max-width: 520px;
+        }
+        .question-card {
+            background-color: #fefce8; /* Krem rengi */
+            border: 8px solid white;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+            border-radius: 16px;
+            font-weight: 700;
+            color: white;
+            padding: 1rem;
+            box-shadow: 0 5px 0 0 rgba(0,0,0,0.2);
+            border-bottom: 8px solid rgba(0,0,0,0.2);
+        }
+        .option-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 9px 0 0 rgba(0,0,0,0.2);
+        }
+        .option-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 0 rgba(0,0,0,0.2);
+        }
+        .correct {
+           filter: brightness(1.1);
+        }
+        .incorrect {
+           filter: brightness(0.6);
+           opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="gameArea" class="game-area">
+        <!-- Oyun Üst Bilgisi: Canlar ve Soru Sayacı -->
+        <header class="flex justify-between items-center mb-4 text-white">
+            <div id="lives" class="flex gap-1 text-4xl">
+                <!-- Kalpler buraya gelecek -->
+            </div>
+            <div id="questionCounter" class="font-semibold text-lg bg-black bg-opacity-20 px-4 py-2 rounded-full">
+                Soru 1/16
+            </div>
+        </header>
+
+        <!-- Soru Kartı -->
+        <main id="questionCard" class="question-card mb-6">
+             <div id="problemText" class="text-4xl md:text-5xl font-black text-slate-800 tracking-tight">
+                <!-- Soru metni buraya gelecek -->
+             </div>
+        </main>
+
+        <!-- Seçenekler -->
+        <footer id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Seçenek butonları buraya gelecek -->
+        </footer>
+    </div>
+    
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameOverScreen" class="game-area text-center hidden">
+        <div class="question-card">
+            <h2 id="gameOverTitle" class="text-4xl font-bold text-slate-800 mb-4">Oyun Bitti!</h2>
+            <p id="gameOverMessage" class="text-slate-600 text-lg mb-8">Tekrar denemek ister misin?</p>
+            <button id="restartButton" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full text-lg hover:bg-blue-700 transition-colors shadow-lg">
+                Yeniden Başla
+            </button>
+        </div>
+    </div>
+
+    <!-- Geri Bildirim Uyarısı -->
+    <div id="feedbackIndicator" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center hidden z-50 transition-opacity duration-300">
+        <div id="feedbackBox" class="text-white text-5xl font-bold py-8 px-10 rounded-2xl flex items-center gap-6">
+            <span id="feedbackIcon"></span>
+            <span id="feedbackText"></span>
+        </div>
+    </div>
+
+
+    <script>
+        // DOM Elementleri
+        const gameArea = document.getElementById('gameArea');
+        const livesContainer = document.getElementById('lives');
+        const questionCounter = document.getElementById('questionCounter');
+        const problemText = document.getElementById('problemText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const restartButton = document.getElementById('restartButton');
+        const feedbackIndicator = document.getElementById('feedbackIndicator');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackIcon = document.getElementById('feedbackIcon');
+        const feedbackText = document.getElementById('feedbackText');
+
+        // Sabit Sorular
+        const predefinedQuestions = [
+            { minuend: 5272, subtrahend: 4086, answer: 1186 },
+            { minuend: 3627, subtrahend: 1682, answer: 1945 },
+            { minuend: 7167, subtrahend: 5489, answer: 1678 },
+            { minuend: 5958, subtrahend: 1910, answer: 4048 },
+            { minuend: 9402, subtrahend: 7035, answer: 2367 },
+            { minuend: 4900, subtrahend: 4436, answer: 464 },
+            { minuend: 5063, subtrahend: 2272, answer: 2791 },
+            { minuend: 5487, subtrahend: 1719, answer: 3768 },
+            { minuend: 1507, subtrahend: 248, answer: 1259 },
+            { minuend: 1522, subtrahend: 333, answer: 1189 },
+            { minuend: 5294, subtrahend: 808, answer: 4486 },
+            { minuend: 2739, subtrahend: 733, answer: 2006 },
+            { minuend: 8965, subtrahend: 7791, answer: 1174 },
+            { minuend: 2355, subtrahend: 2065, answer: 290 },
+            { minuend: 2671, subtrahend: 656, answer: 2015 },
+            { minuend: 9962, subtrahend: 3801, answer: 6161 },
+        ];
+
+
+        // Oyun Değişkenleri
+        let questionsWithAnswers = [];
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        const TOTAL_QUESTIONS = 16;
+        const MAX_LIVES = 4;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) { console.error("Web Audio API not supported"); }
+            }
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.01);
+
+            if (type === 'correct') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
+                oscillator.frequency.linearRampToValueAtTime(783.99, audioCtx.currentTime + 0.1);
+            } else { 
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(220, audioCtx.currentTime); 
+                oscillator.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.15);
+            }
+            oscillator.start();
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+            oscillator.stop(audioCtx.currentTime + 0.3);
+        }
+        
+        function generateOptions(correctAnswer) {
+            let options = new Set([correctAnswer]);
+            while (options.size < 4) {
+                const randomFactor = Math.random() < 0.5 ? -1 : 1;
+                const randomChange = (Math.floor(Math.random() * 8) + 1) * 10 + Math.floor(Math.random() * 9);
+                let wrongAnswer = correctAnswer + (randomFactor * randomChange);
+                if (wrongAnswer > 0 && wrongAnswer !== correctAnswer) {
+                   options.add(wrongAnswer);
+                }
+            }
+            return Array.from(options).sort(() => Math.random() - 0.5);
+        }
+
+        function startGame() {
+            lives = MAX_LIVES;
+            currentQuestionIndex = 0;
+            questionsWithAnswers = predefinedQuestions.map(q => ({
+                ...q,
+                options: generateOptions(q.answer)
+            })).sort(() => Math.random() - 0.5);
+
+            gameArea.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            displayQuestion();
+            updateLives();
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                endGame(true);
+                return;
+            }
+
+            const question = questionsWithAnswers[currentQuestionIndex];
+            problemText.textContent = `${question.minuend} - ${question.subtrahend}`;
+            
+            questionCounter.textContent = `Soru ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+
+            optionsContainer.innerHTML = '';
+            const colors = ['bg-red-500', 'bg-blue-500', 'bg-green-600', 'bg-yellow-500'];
+            
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add(
+                    'option-btn', 'w-full', 'text-2xl', 'sm:text-3xl', colors[index]
+                );
+                button.onclick = () => handleAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        function showFeedback(isCorrect) {
+            if (isCorrect) {
+                feedbackBox.className = 'bg-green-500 text-white text-5xl font-bold py-8 px-10 rounded-2xl flex items-center gap-6';
+                feedbackIcon.textContent = '✓';
+                feedbackText.textContent = 'Doğru!';
+            } else {
+                feedbackBox.className = 'bg-red-500 text-white text-5xl font-bold py-8 px-10 rounded-2xl flex items-center gap-6';
+                feedbackIcon.textContent = '✗';
+                feedbackText.textContent = 'Yanlış!';
+            }
+            feedbackIndicator.classList.remove('hidden');
+            setTimeout(() => {
+                feedbackIndicator.classList.add('hidden');
+            }, 1000); 
+        }
+
+        function handleAnswer(selectedAnswer, button) {
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+            
+            const question = questionsWithAnswers[currentQuestionIndex];
+            if (selectedAnswer === question.answer) {
+                button.classList.add('correct');
+                playSound('correct');
+                showFeedback(true);
+            } else {
+                button.classList.add('incorrect');
+                lives--;
+                updateLives();
+                playSound('incorrect');
+                showFeedback(false);
+                buttons.forEach(btn => {
+                    if(parseInt(btn.textContent) === question.answer) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            if (lives <= 0) {
+                 setTimeout(() => endGame(false), 1500);
+            } else {
+                currentQuestionIndex++;
+                setTimeout(displayQuestion, 1500);
+            }
+        }
+
+        function updateLives() {
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < MAX_LIVES; i++) {
+                const heart = document.createElement('span');
+                heart.textContent = '❤️';
+                if(i >= lives) {
+                    heart.style.opacity = '0.2';
+                }
+                livesContainer.appendChild(heart);
+            }
+        }
+        
+        function endGame(isWin) {
+             gameArea.classList.add('hidden');
+             gameOverScreen.classList.remove('hidden');
+
+             if(isWin){
+                gameOverTitle.textContent = "🎉 Tebrikler! 🎉";
+                gameOverMessage.textContent = `Tüm soruları başarıyla tamamladın! Harikasın!`;
+             } else {
+                gameOverTitle.textContent = "Oyun Bitti!";
+                gameOverMessage.textContent = "Tüm canlarını kullandın. Tekrar denemek ister misin?";
+             }
+        }
+
+        restartButton.addEventListener('click', startGame);
+        startGame();
+    </script>
+</body>
+</html>
+
